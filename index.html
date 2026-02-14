@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Temi ❤️</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #000; overflow: hidden; font-family: 'Segoe UI', sans-serif; color: #fff; }
+
+        #container { position: relative; width: 100vw; height: 100vh; }
+
+        /* Initial Heart */
+        #start-screen {
+            position: absolute; inset: 0; display: flex;
+            flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10; transition: opacity 0.5s;
+        }
+        .main-heart {
+            font-size: 80px; cursor: pointer;
+            animation: pulse 1.5s infinite;
+            user-select: none; transition: all 0.8s cubic-bezier(0.5, 0, 0.5, 1);
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        .click-hint { margin-top: 15px; color: #ffb7c5; font-family: monospace; font-size: 0.9rem; }
+
+        /* Text Layout - Left Side */
+        #text-content {
+            position: absolute; left: 8%; top: 12%; width: 45%;
+            z-index: 5; pointer-events: none;
+        }
+        .line { 
+            opacity: 0; transform: translateY(15px); transition: 1.2s ease; 
+            margin-bottom: 8px; display: block; font-size: 1.05rem;
+            text-shadow: 0 0 5px rgba(255,183,197,0.3);
+        }
+        .line.visible { opacity: 1; transform: translateY(0); }
+
+        canvas { position: absolute; inset: 0; z-index: 1; }
+        
+        /* The Seed */
+        .seed {
+            position: absolute; width: 12px; height: 12px;
+            background: #ffb7c5; border-radius: 50%;
+            transform: translate(-50%, -50%); z-index: 2;
+            box-shadow: 0 0 10px #ffb7c5;
+        }
+    </style>
+</head>
+<body>
+
+<audio id="bgMusic" loop>
+    <source src="her.mp3" type="audio/mpeg">
+</audio>
+
+<div id="container">
+    <div id="start-screen">
+        <div class="main-heart" id="clickableHeart">❤️</div>
+        <p class="click-hint">click me</p>
+    </div>
+
+    <div id="text-content">
+        <span class="line">Hey Temi 💞</span>
+        <span class="line">Happy valentine 🌹</span>
+        <span class="line">its been 8 years since we met</span>
+        <span class="line">but today is all about you, they say</span>
+        <span class="line">love is in the air, but i think its</span>
+        <span class="line">just you 💞</span>
+        <br>
+        <span class="line">Just saying... you're pretty</span>
+        <span class="line">awesome ❤️</span>
+        <span class="line">Sending love and maybe a wink 😉</span>
+        <span class="line">im really glad i found you ❤️😘</span>
+        <span class="line" style="font-size: 0.9rem; color: #ffb7c5;">and sorry i forgot your birthday...</span>
+    </div>
+
+    <canvas id="canvas"></canvas>
+</div>
+
+<script>
+const heart = document.getElementById('clickableHeart');
+const music = document.getElementById('bgMusic');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+let targetX = 0; 
+let groundY = 0;
+
+heart.addEventListener('click', () => {
+    // START MUSIC ON CLICK
+    music.play().then(() => {
+        console.log("Playing: HER by JVKE");
+    }).catch(e => {
+        console.log("Audio play failed. Ensure her.mp3 is in the folder.", e);
+    });
+
+    const rect = heart.getBoundingClientRect();
+    const startX = rect.left + rect.width / 2;
+    const startY = rect.top + rect.height / 2;
+    
+    heart.style.opacity = '0';
+    document.querySelector('.click-hint').style.opacity = '0';
+    
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    groundY = canvas.height * 0.9; 
+    targetX = canvas.width * 0.75; 
+
+    createSeedSequence(startX, startY);
+});
+
+function createSeedSequence(startX, startY) {
+    const seed = document.createElement('div');
+    seed.className = 'seed';
+    seed.style.left = startX + 'px';
+    seed.style.top = startY + 'px';
+    document.body.appendChild(seed);
+
+    let currentX = startX;
+    let currentY = startY;
+    let velocityY = 0;
+    const gravity = 0.2;
+    const speedX = (targetX - startX) / 60;
+
+    function animateSeed() {
+        velocityY += gravity;
+        currentY += velocityY;
+        if (currentY < groundY) currentX += speedX;
+
+        if (currentY >= groundY) {
+            seed.style.top = groundY + 'px';
+            seed.style.left = targetX + 'px';
+            setTimeout(() => {
+                seed.remove();
+                startGrowth(targetX, groundY);
+            }, 300);
+            return;
+        }
+        seed.style.top = currentY + 'px';
+        seed.style.left = currentX + 'px';
+        requestAnimationFrame(animateSeed);
+    }
+    animateSeed();
+}
+
+async function startGrowth(x, y) {
+    // 1. Grow Trunk & Branches
+    await growBranch(x, y, -Math.PI / 2, 9, 90, 10);
+    // 2. Reveal Text
+    revealText();
+}
+
+function growBranch(x, y, angle, depth, len, width) {
+    return new Promise(resolve => {
+        const endX = x + Math.cos(angle) * len;
+        const endY = y + Math.sin(angle) * len;
+        
+        let currentLen = 0;
+        const step = 2.5; 
+
+        const animateLine = setInterval(() => {
+            currentLen += step;
+            const curX = x + Math.cos(angle) * currentLen;
+            const curY = y + Math.sin(angle) * currentLen;
+
+            ctx.beginPath();
+            ctx.strokeStyle = "#ffb7c5";
+            ctx.lineWidth = width;
+            ctx.lineCap = "round";
+            ctx.moveTo(x, y);
+            ctx.lineTo(curX, curY);
+            ctx.stroke();
+
+            if (currentLen >= len) {
+                clearInterval(animateLine);
+                
+                if (depth > 0) {
+                    const nextDepth = depth - 1;
+                    const nextWidth = width * 0.7;
+                    const nextLen = len * 0.82;
+
+                    Promise.all([
+                        growBranch(endX, endY, angle - 0.35 + (Math.random() * 0.15), nextDepth, nextLen, nextWidth),
+                        growBranch(endX, endY, angle + 0.35 - (Math.random() * 0.15), nextDepth, nextLen, nextWidth)
+                    ]).then(resolve);
+                } else {
+                    bloomHeartsAtTip(endX, endY);
+                    resolve();
+                }
+            }
+        }, 12);
+    });
+}
+
+function bloomHeartsAtTip(x, y) {
+    const heartCount = 4; 
+    for (let i = 0; i < heartCount; i++) {
+        setTimeout(() => {
+            drawLeaf(x + (Math.random() * 25 - 12), y + (Math.random() * 25 - 12));
+        }, i * 150);
+    }
+}
+
+function drawLeaf(x, y) {
+    const size = Math.random() * 6 + 3;
+    const colors = ["#ff4d6d", "#ff758f", "#ff85a1", "#ffb7c5"];
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.random() * Math.PI);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-size, -size, -size * 2, size / 2, 0, size * 1.5);
+    ctx.bezierCurveTo(size * 2, size / 2, size, -size, 0, 0);
+    ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+    ctx.globalAlpha = 0.8;
+    ctx.fill();
+    ctx.restore();
+}
+
+function revealText() {
+    const lines = document.querySelectorAll('.line');
+    lines.forEach((l, i) => {
+        setTimeout(() => l.classList.add('visible'), i * 1800);
+    });
+}
+</script>
+</body>
+</html>
